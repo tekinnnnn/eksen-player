@@ -8,6 +8,8 @@ final class Radio: ObservableObject {
     @Published var isPlaying = false
     @Published var error: String?
 
+    private var timeline = Timeline()
+    private var lastSongs: [Song] = []
     private let player = AVPlayer()
     private var itemStatus: AnyCancellable?
     private let stream = URL(string: "https://dygedge.radyotvonline.net/radyoeksen/playlist.m3u8")!
@@ -33,6 +35,7 @@ final class Radio: ObservableObject {
             }
         player.replaceCurrentItem(with: item)
         player.play()
+        updateSongs(playing: true)
         isPlaying = true
     }
 
@@ -40,6 +43,28 @@ final class Radio: ObservableObject {
         itemStatus = nil
         player.replaceCurrentItem(with: nil)
         isPlaying = false
+        updateSongs(playing: false)
+    }
+
+    func run() async {
+        var nextFetch = Date.distantPast
+        while !Task.isCancelled {
+            if Date() >= nextFetch {
+                await refresh()
+                nextFetch = Date().addingTimeInterval(isPlaying ? 5 : 30)
+            }
+            updateSongs(playing: isPlaying)
+            try? await Task.sleep(for: .seconds(1))
+        }
+    }
+
+    private func updateSongs(playing: Bool) {
+        let date = Date()
+        let current = playing ? timeline.audible(at: date) : timeline.latest
+        let hidden = (playing ? timeline.upcoming(at: date) : []) + [current].compactMap { $0 }
+        let previous = Array(lastSongs.filter { song in !hidden.contains { $0.isSameSong(as: song) } }.prefix(5))
+        if now != current { now = current }
+        if recent != previous { recent = previous }
     }
 
     func refresh() async {
@@ -47,11 +72,9 @@ final class Radio: ObservableObject {
             async let nowData = fetch(NowResponse.self, nowURL)
             async let recentData = fetch([RecentResponse].self, recentURL)
             let (current, last) = try await (nowData, recentData)
-            now = Song(current.NowPlayingArtist ?? "")
-            recent = Array(last
-                .compactMap { Song($0.SongName, time: $0.SongTime) }
-                .filter { song in now.map { !$0.isSameSong(as: song) } ?? true }
-                .prefix(5))
+            timeline.add(Song(current.NowPlayingArtist ?? ""), at: Date())
+            lastSongs = last.compactMap { Song($0.SongName, time: $0.SongTime) }
+            updateSongs(playing: isPlaying)
         } catch {
             if !Task.isCancelled { self.error = "Şarkı bilgisi alınamadı." }
             return

@@ -170,7 +170,7 @@ struct PlayerView: View {
 
     private var footer: some View {
         HStack(alignment: .firstTextBaseline) {
-            if let message = spotify.message ?? radio.error {
+            if let message = radio.error ?? spotify.message {
                 Text(message).foregroundStyle(yellow).fixedSize(horizontal: false, vertical: true)
             } else if spotify.isConnected {
                 Text("Spotify bağlı")

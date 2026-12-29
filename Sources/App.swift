@@ -16,11 +16,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         menuBar = MenuBar(radio: radio, spotify: Spotify())
-        Task {
-            while true {
-                await radio.refresh()
-                try? await Task.sleep(for: .seconds(30))
-            }
-        }
+        Task { await radio.run() }
     }
 }

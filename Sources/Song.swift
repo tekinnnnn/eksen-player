@@ -29,6 +29,28 @@ struct Song: Hashable {
     }
 }
 
+struct Timeline {
+    // shortcut: yayın gecikmesi sabit varsayılıyor (2026-12-29 ölçümü), yayın altyapısı değişirse yeniden ölç
+    static let streamDelay: TimeInterval = 55
+
+    private var entries: [(song: Song?, seen: Date)] = []
+
+    var latest: Song? { entries.last?.song }
+
+    mutating func add(_ song: Song?, at date: Date) {
+        if entries.isEmpty || entries.last?.song != song { entries.append((song, date)) }
+        if entries.count > 20 { entries.removeFirst() }
+    }
+
+    func audible(at date: Date) -> Song? {
+        (entries.last { date.timeIntervalSince($0.seen) >= Self.streamDelay } ?? entries.first)?.song
+    }
+
+    func upcoming(at date: Date) -> [Song] {
+        entries.dropFirst().filter { date.timeIntervalSince($0.seen) < Self.streamDelay }.compactMap(\.song)
+    }
+}
+
 struct Track: Decodable {
     struct Artist: Decodable { let name: String }
     let uri: String

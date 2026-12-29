@@ -52,6 +52,7 @@ final class Spotify: NSObject, ObservableObject, ASWebAuthenticationPresentation
             if let uri = likes[key] {
                 _ = try await api("DELETE", "me/library", ["uris": uri])
                 likes[key] = nil
+                message = "Beğeni kaldırıldı: \(song.displayTitle ?? title)"
                 return
             }
             let data = try await api("GET", "search", ["q": "\(song.artist) \(title)", "type": "track", "limit": "10"])
@@ -61,6 +62,7 @@ final class Spotify: NSObject, ObservableObject, ASWebAuthenticationPresentation
             }
             _ = try await api("PUT", "me/library", ["uris": track.uri])
             likes[key] = track.uri
+            message = "Beğenildi: \(song.displayTitle ?? title)"
         } catch { show(error) }
     }
 
