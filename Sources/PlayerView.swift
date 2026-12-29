@@ -111,7 +111,7 @@ struct PlayerView: View {
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(radio.isPlaying ? "Durdur" : "Çal")
+                .accessibilityLabel(radio.isPlaying ? "Pause" : "Play")
             }
             .padding(20)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -145,21 +145,21 @@ struct PlayerView: View {
         }
         .buttonStyle(.plain)
         .disabled(song.title == nil)
-        .accessibilityLabel(isLiked ? "Beğenilenlerden çıkar" : "Beğenilenlere ekle")
+        .accessibilityLabel(isLiked ? "Remove from Liked Songs" : "Add to Liked Songs")
     }
 
     private var setup: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Spotify’ı bağla").font(avenir("Bold", 17))
-            Link("Spotify Dashboard’da bir uygulama oluştur", destination: URL(string: "https://developer.spotify.com/dashboard")!)
+            Text("Connect Spotify").font(avenir("Bold", 17))
+            Link("Create an app in the Spotify Dashboard", destination: URL(string: "https://developer.spotify.com/dashboard")!)
                 .foregroundStyle(yellow)
-            Text("Redirect URI alanına şunu yaz:")
+            Text("Add this redirect URI:")
             Text(Spotify.redirectURI).font(avenir("Bold", 13)).textSelection(.enabled)
             TextField("Client ID", text: $spotify.clientID).textFieldStyle(.roundedBorder)
             HStack {
-                Button("Vazgeç") { spotify.needsSetup = false }
+                Button("Cancel") { spotify.needsSetup = false }
                 Spacer()
-                Button("Bağlan") { Task { await spotify.connect() } }
+                Button("Connect") { Task { await spotify.connect() } }
                     .keyboardShortcut(.defaultAction)
                     .disabled(spotify.clientID.isEmpty)
             }
@@ -173,13 +173,13 @@ struct PlayerView: View {
             if let message = radio.error ?? spotify.message {
                 Text(message).foregroundStyle(yellow).fixedSize(horizontal: false, vertical: true)
             } else if spotify.isConnected {
-                Text("Spotify bağlı")
+                Text("Spotify connected")
             }
             Spacer()
             if !spotify.isConnected && !spotify.needsSetup {
-                Button("Spotify’ı bağla") { Task { await spotify.connect() } }
+                Button("Connect Spotify") { Task { await spotify.connect() } }
             }
-            Button("Çıkış") { NSApp.terminate(nil) }
+            Button("Quit") { NSApp.terminate(nil) }
         }
         .buttonStyle(.plain)
         .font(avenir("Medium", 12))

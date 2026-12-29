@@ -30,7 +30,7 @@ struct Song: Hashable {
 }
 
 struct Timeline {
-    // shortcut: yayın gecikmesi sabit varsayılıyor (2026-12-29 ölçümü), yayın altyapısı değişirse yeniden ölç
+    // shortcut: assumes a fixed stream delay (measured 2026-12-29), measure again if the stream changes
     static let streamDelay: TimeInterval = 55
 
     private var entries: [(song: Song?, seen: Date)] = []

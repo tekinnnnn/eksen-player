@@ -27,4 +27,4 @@ if [ -s .client-id ]; then
   plutil -insert SpotifyClientID -string "$(tr -d '[:space:]' < .client-id)" "$APP/Contents/Info.plist"
 fi
 codesign --force -s - "$APP"
-echo "Hazır: $PWD/$APP"
+echo "Ready: $PWD/$APP"

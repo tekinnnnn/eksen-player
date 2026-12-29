@@ -18,8 +18,6 @@
 - **One-click like.** The heart adds a song to your Spotify Liked Songs. Click it again to remove it.
 - **Titles in step with the audio.** The station announces a song well before you hear it, so the app holds the title back to match.
 
-The interface is in Turkish.
-
 ## Install
 
 You need macOS 14 or later and Xcode.
@@ -41,7 +39,7 @@ The radio works without Spotify. You only need this to like songs.
 
 1. Create an app in the [Spotify Dashboard](https://developer.spotify.com/dashboard) and select **Web API**. The app owner needs Spotify Premium.
 2. Add `eksen-player://callback` as a redirect URI.
-3. Click **Spotify'ı bağla** in the player, paste your Client ID and click **Bağlan**.
+3. Click **Connect Spotify** in the player, paste your Client ID and click **Connect**.
 
 ### Share a build with friends
 

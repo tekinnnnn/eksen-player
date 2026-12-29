@@ -31,7 +31,7 @@ final class Radio: ObservableObject {
             .sink { [weak self] status in
                 guard status == .failed else { return }
                 self?.stop()
-                self?.error = "Yayın açılamadı. İnternetini kontrol edip tekrar dene."
+                self?.error = "Couldn’t play the stream. Check your connection and try again."
             }
         player.replaceCurrentItem(with: item)
         player.play()
@@ -76,10 +76,10 @@ final class Radio: ObservableObject {
             lastSongs = last.compactMap { Song($0.SongName, time: $0.SongTime) }
             updateSongs(playing: isPlaying)
         } catch {
-            if !Task.isCancelled { self.error = "Şarkı bilgisi alınamadı." }
+            if !Task.isCancelled { self.error = "Couldn’t load song info." }
             return
         }
-        if error == "Şarkı bilgisi alınamadı." { error = nil }
+        if error == "Couldn’t load song info." { error = nil }
     }
 
     private func fetch<T: Decodable>(_ type: T.Type, _ url: URL) async throws -> T {

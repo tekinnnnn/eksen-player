@@ -52,17 +52,17 @@ final class Spotify: NSObject, ObservableObject, ASWebAuthenticationPresentation
             if let uri = likes[key] {
                 _ = try await api("DELETE", "me/library", ["uris": uri])
                 likes[key] = nil
-                message = "Beğeni kaldırıldı: \(song.displayTitle ?? title)"
+                message = "Removed from Liked Songs: \(song.displayTitle ?? title)"
                 return
             }
             let data = try await api("GET", "search", ["q": "\(song.artist) \(title)", "type": "track", "limit": "10"])
             let tracks = try JSONDecoder().decode(SearchResponse.self, from: data).tracks.items
             guard let track = bestMatch(for: song, in: tracks) else {
-                throw SpotifyError("Spotify’da bulunamadı: \(song.displayTitle ?? title)")
+                throw SpotifyError("Not found on Spotify: \(song.displayTitle ?? title)")
             }
             _ = try await api("PUT", "me/library", ["uris": track.uri])
             likes[key] = track.uri
-            message = "Beğenildi: \(song.displayTitle ?? title)"
+            message = "Added to Liked Songs: \(song.displayTitle ?? title)"
         } catch { show(error) }
     }
 
@@ -95,17 +95,17 @@ final class Spotify: NSObject, ObservableObject, ASWebAuthenticationPresentation
         let callback: URL = try await withCheckedThrowingContinuation { continuation in
             let session = ASWebAuthenticationSession(url: url, callbackURLScheme: "eksen-player") { @Sendable url, error in
                 if let url { continuation.resume(returning: url) }
-                else { continuation.resume(throwing: error ?? SpotifyError("Spotify girişi tamamlanamadı.")) }
+                else { continuation.resume(throwing: error ?? SpotifyError("Couldn’t finish signing in to Spotify.")) }
             }
             session.presentationContextProvider = self
             self.session = session
-            if !session.start() { continuation.resume(throwing: SpotifyError("Spotify giriş penceresi açılamadı.")) }
+            if !session.start() { continuation.resume(throwing: SpotifyError("Couldn’t open the Spotify sign-in window.")) }
         }
 
         let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
         guard items.first(where: { $0.name == "state" })?.value == state,
               let code = items.first(where: { $0.name == "code" })?.value
-        else { throw SpotifyError("Spotify girişi tamamlanamadı.") }
+        else { throw SpotifyError("Couldn’t finish signing in to Spotify.") }
 
         _ = try await requestToken([
             "grant_type": "authorization_code", "code": code,
@@ -118,7 +118,7 @@ final class Spotify: NSObject, ObservableObject, ASWebAuthenticationPresentation
         if let refreshTask { return try await refreshTask.value }
         guard let refresh = Keychain.read() else {
             isConnected = false
-            throw SpotifyError("Spotify’a yeniden bağlan.")
+            throw SpotifyError("Connect Spotify again.")
         }
         let task = Task {
             try await requestToken(["grant_type": "refresh_token", "refresh_token": refresh, "client_id": clientID])
@@ -139,9 +139,9 @@ final class Spotify: NSObject, ObservableObject, ASWebAuthenticationPresentation
             if String(decoding: data, as: UTF8.self).contains("invalid_grant") {
                 Keychain.delete()
                 isConnected = false
-                throw SpotifyError("Spotify izninin süresi doldu. Yeniden bağlan.")
+                throw SpotifyError("Spotify access expired. Connect again.")
             }
-            throw SpotifyError("Spotify girişi reddedildi (\(status)). Client ID’yi kontrol et.")
+            throw SpotifyError("Spotify rejected the sign-in (\(status)). Check your Client ID.")
         }
         let token = try JSONDecoder().decode(TokenResponse.self, from: data)
         accessToken = (token.access_token, Date().addingTimeInterval(token.expires_in - 60))
@@ -160,10 +160,10 @@ final class Spotify: NSObject, ObservableObject, ASWebAuthenticationPresentation
         case 200..<300: return data
         case 401:
             accessToken = nil
-            throw SpotifyError("Spotify oturumu yenilenmeli. Tekrar dene.")
-        case 403: throw SpotifyError("Spotify bu hesaba izin vermedi. Uygulama sahibi seni Spotify Dashboard’da eklemeli.")
-        case 429: throw SpotifyError("Spotify istek sınırı doldu. Biraz sonra dene.")
-        default: throw SpotifyError("Spotify isteği reddetti (\(status)).")
+            throw SpotifyError("Spotify session needs a refresh. Try again.")
+        case 403: throw SpotifyError("Spotify blocked this account. The app owner needs to add you in the Spotify Dashboard.")
+        case 429: throw SpotifyError("Spotify request limit reached. Try again later.")
+        default: throw SpotifyError("Spotify rejected the request (\(status)).")
         }
     }
 
@@ -207,7 +207,7 @@ enum Keychain {
         delete()
         let query = item.merging([kSecValueData: Data(value.utf8)]) { $1 }
         guard SecItemAdd(query as CFDictionary, nil) == errSecSuccess else {
-            throw SpotifyError("Spotify izni Anahtar Zinciri’ne kaydedilemedi.")
+            throw SpotifyError("Couldn’t save Spotify access to the Keychain.")
         }
     }
 

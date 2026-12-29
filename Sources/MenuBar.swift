@@ -60,7 +60,7 @@ final class MenuBar: NSObject, NSWindowDelegate {
         let width = marquee.show(isPlaying ? song : "")
         icon.image = menuBarIcon(isPlaying: isPlaying)
         item.length = width > 0 ? width + 34 : 26
-        item.button?.setAccessibilityLabel(isPlaying ? "Radyo Eksen, çalıyor: \(song)" : "Radyo Eksen, duruyor")
+        item.button?.setAccessibilityLabel(isPlaying ? "Radyo Eksen, playing: \(song)" : "Radyo Eksen, paused")
         item.button?.toolTip = song.isEmpty ? "Radyo Eksen" : song
     }
 
